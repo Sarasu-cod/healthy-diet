@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meal Tracker</title>
+    <style>
+        :root { --primary: #2ecc71; --light: #f4f7f6; }
+        body { font-family: sans-serif; background: var(--light); margin: 0; padding: 20px 20px 80px; }
+        .input-group { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 25px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; }
+        button { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .meal-item { background: white; padding: 15px; border-radius: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; border-left: 5px solid var(--primary); }
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 15px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
+        .nav-bar a { text-decoration: none; color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <h2>Log Healthy Meal</h2>
+    <div class="input-group">
+        <input type="text" id="foodName" placeholder="Food Name">
+        <input type="number" id="calories" placeholder="Calories">
+        <input type="text" id="category" placeholder="Category (e.g. Breakfast)">
+        <button onclick="saveMeal()">Add to Log</button>
+    </div>
+
+    <h3>Today's Log</h3>
+    <div id="mealList"></div>
+
+    <nav class="nav-bar">
+        <a href="/">🏠 Home</a>
+        <a href="/diet-data" style="color:var(--primary); font-weight:bold;">📊 Data</a>
+        <a href="/about">ℹ️ About</a>
+        <a href="/contact">📞 Contact</a>
+    </nav>
+
+    <script>
+        async function loadMeals() {
+            const res = await fetch('/api/nutrition');
+            const data = await res.json();
+            document.getElementById('mealList').innerHTML = data.map(m => `
+                <div class="meal-item">
+                    <div><strong>${m.foodName}</strong><br><small>${m.category}</small></div>
+                    <div style="color:var(--primary); font-weight:bold;">${m.calories} kcal</div>
+                </div>
+            `).join('');
+        }
+
+        async function saveMeal() {
+            const foodName = document.getElementById('foodName').value;
+            const calories = document.getElementById('calories').value;
+            const category = document.getElementById('category').value;
+
+            if(!foodName || !calories || !category) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            const res = await fetch('/api/add-diet', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ foodName, calories, category })
+            });
+
+            if(res.ok) {
+                // THE POP-UP ALERT
+                alert("Updated Successfully!");
+                
+                // Clear the text boxes
+                document.getElementById('foodName').value = '';
+                document.getElementById('calories').value = '';
+                document.getElementById('category').value = '';
+                
+                // Update the visible list
+                loadMeals(); 
+            } else {
+                alert("Failed to save. Try again.");
+            }
+        }
+
+        // Run this when the page loads
+        loadMeals();
+    </script>
+</body>
+</html>
+
